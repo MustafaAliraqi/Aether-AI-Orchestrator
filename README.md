@@ -1,44 +1,54 @@
 # Aether AI Orchestrator
 
-**Adaptive, cost-aware routing for open-weight, hosted, and local AI models.**
+**Cost-aware orchestration across local, open-weight, free-tier and hosted AI models.**
 
-Aether decomposes a request into typed tasks, scores candidate models against task-specific quality, reliability, latency, cost, and availability, then executes the dependency graph.
+Aether classifies work, decomposes multi-line requests into dependent tasks, selects evidence-backed models, routes inference to Ollama or an OpenAI-compatible provider, enforces estimated budgets, retries eligible fallbacks and records structured results.
 
-## What is implemented
-- Multi-objective model selection with a configurable quality-regret threshold: do not pay materially more for a marginal score gain.
-- Task taxonomy and dependency-aware planning.
-- Provider abstraction with OpenAI-compatible endpoints and Ollama local discovery/generation.
-- SQLite-backed catalog; provider discovery and independently registered benchmark evidence remain separate.
-- Budget-aware execution, local/hosted routing controls, and run telemetry.
-- FastAPI service with a browser dashboard, CLI, Docker Compose, SQLite-persisted model evidence, tests, and deployment documentation.
+## Included
+- Evidence-gated model selection with quality-regret-aware cost optimization.
+- Task taxonomy, dependency-aware execution and local/hosted routing.
+- Ollama discovery and local inference; OpenAI-compatible hosted inference and provider pricing metadata.
+- SQLite model catalog with benchmark evidence preserved across provider refreshes.
+- Normalized benchmark JSON import and configurable HTTPS benchmark feeds.
+- Optional API-key protection, retry/fallback routing, basic output hygiene checks and budget checks.
+- FastAPI API, browser dashboard, CLI, Docker Compose, CI and tests.
 
 ## Quick start
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-aether models
-aether plan "Research and summarize recent papers about retrieval augmented generation"
+# Configure provider settings and replace AETHER_API_KEY with a private random secret.
 uvicorn aether.api:app --reload
 ```
+Dashboard: http://localhost:8000
 
-For local models, install Ollama and pull a model, then set `AETHER_OLLAMA_URL=http://localhost:11434`.
-For hosted inference, configure an OpenAI-compatible endpoint and API key. Aether does not require a paid provider.
+For local inference, install Ollama, pull a model, and set `AETHER_OLLAMA_URL`.
+For hosted inference, set `AETHER_OPENAI_BASE_URL` and `AETHER_OPENAI_API_KEY`.
+The API accepts `x-api-key` when `AETHER_API_KEY` is configured.
+
+## Commands
+```bash
+aether models
+aether plan "Implement and test a Python package"
+aether run "Summarize the supplied research notes" --budget 0.10
+aether import-profiles benchmark-profiles.json
+```
 
 ## API
-- `GET /` — browser dashboard
 - `GET /health`
-- `GET /v1/models` / `POST /v1/models` — inspect and register benchmark-backed profiles
+- `GET /v1/models`
+- `POST /v1/models`
+- `POST /v1/refresh`
 - `POST /v1/plan`
 - `POST /v1/run`
 
-See [docs/quickstart.md](docs/quickstart.md), [docs/architecture.md](docs/architecture.md), [docs/data-sources.md](docs/data-sources.md), [docs/roadmap.md](docs/roadmap.md), and [SECURITY.md](SECURITY.md).
+## Benchmark integrity
+Provider model lists and provider prices are not benchmark quality. A model is not eligible until it has task-specific quality evidence. Each evidence record must identify `source`, `benchmark`, `observed_at`, and `task`. Configure `AETHER_BENCHMARK_FEED_URLS` with trusted normalized JSON feeds; the project does not pretend that scraping Artificial Analysis, Epoch AI, LiveBench or SWE-bench pages is already implemented. Their metrics are not interchangeable, and no hallucination rate is inferred from unrelated leaderboards. Unknown measurements remain unknown.
 
-## Important benchmark policy
-Leaderboard scores are not interchangeable and do not directly measure hallucination. Aether records source, date, task category, sample size (when available), and evidence confidence. Unknown hallucination risk is marked unknown, not fabricated. Live prices and model availability must be refreshed from provider APIs; stale snapshots are never presented as live.
+## Operational limits
+Fallback is bounded by configured attempts and does not exceed the selected candidate's estimated cost. The verification option checks output structure and placeholders only; it does not establish factual correctness. Task execution is currently sequential. Local inference has no API-token charge in estimates, but electricity and hardware depreciation are not modeled. Add tenant isolation, reverse-proxy authentication, rate limits and monitoring before multi-user public deployment.
 
-## Security
-Never commit provider keys. Local-only mode is supported. Treat task content and model output as untrusted input. Production deployments should add authentication, tenant isolation, secret management, and network egress controls.
+See [architecture](docs/architecture.md), [deployment](docs/production-deployment.md), [benchmark feed schema](docs/benchmark-feed-schema.json), and [security](SECURITY.md).
 
-## License
-MIT. See [LICENSE](LICENSE).
+MIT License.
