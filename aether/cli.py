@@ -27,3 +27,10 @@ def run(prompt: str, budget: float = typer.Option(None)):
     asyncio.run(registry.refresh())
     for r in asyncio.run(engine.run(RunRequest(prompt=prompt, budget_usd=budget))):
         print(f"\n[bold]{r.status}[/bold] {r.model_id or ''}\n{r.output}")
+
+@app.command("import-profiles")
+def import_profiles_command(path: str):
+    """Import benchmark-backed model profiles from normalized JSON."""
+    from aether.importers import import_profiles
+    count = import_profiles(path, catalog)
+    print(f"[green]Imported {count} evidence-backed model profiles.[/green]")
