@@ -10,7 +10,7 @@ Aether decomposes a request into typed tasks, scores candidate models against ta
 - Provider abstraction with OpenAI-compatible endpoints and Ollama local discovery/generation.
 - Catalog seeded from configuration and refreshable from provider metadata; benchmark evidence is kept separate from provider claims.
 - Budget-aware execution, retries, fallback routing, run telemetry, and optional independent verification.
-- FastAPI service, CLI, Docker Compose, tests, and deployment documentation.
+- FastAPI service with a browser dashboard, CLI, Docker Compose, SQLite-persisted model evidence, tests, and deployment documentation.
 
 ## Quick start
 ```bash
@@ -26,8 +26,9 @@ For local models, install Ollama and pull a model, then set `AETHER_OLLAMA_URL=h
 For hosted inference, configure an OpenAI-compatible endpoint and API key. Aether does not require a paid provider.
 
 ## API
+- `GET /` — browser dashboard
 - `GET /health`
-- `GET /v1/models`
+- `GET /v1/models` / `POST /v1/models` — inspect and register benchmark-backed profiles
 - `POST /v1/plan`
 - `POST /v1/run`
 
