@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AETHER_", env_file=".env", extra="ignore")
-    env: str = "development"
+    env: str = "development"\n    catalog_db_path: str = ".aether/models.sqlite3"
     host: str = "0.0.0.0"
     port: int = 8000
     default_budget_usd: float = 0.25
