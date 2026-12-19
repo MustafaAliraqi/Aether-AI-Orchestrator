@@ -1,0 +1,27 @@
+{
+  "models": [
+    {
+      "id": "provider:model-revision",
+      "provider": "openai-compatible",
+      "model": "model-revision",
+      "source": "hosted",
+      "capabilities": ["coding"],
+      "quality": {"coding": 0.82},
+      "hallucination_risk": null,
+      "input_cost_per_million": 0.2,
+      "output_cost_per_million": 0.6,
+      "tokens_per_second": null,
+      "evidence": [
+        {
+          "source": "https://example.org/benchmark",
+          "benchmark": "Example coding benchmark",
+          "observed_at": "2026-12-01",
+          "task": "coding",
+          "score": 0.82,
+          "sample_size": 100,
+          "model_revision": "model-revision"
+        }
+      ]
+    }
+  ]
+}
