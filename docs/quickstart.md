@@ -50,3 +50,11 @@ Example profile shape (replace the placeholders with measured values and attach 
 }
 
 The zero above is a placeholder, not a recommendation; do not register it as measured quality. Local profiles use zero API cost, not zero total cost. The SQLite catalog persists profiles across restarts and provider refreshes do not erase benchmark evidence.
+
+## Import benchmark snapshots
+
+Normalize external benchmark data into a JSON object containing a models array. Each model entry follows the ModelProfile schema and must include evidence provenance (source URL/name, benchmark, task, date, and sample count where available). Then run:
+
+aether import-profiles ./your-normalized-benchmarks.json
+
+This importer validates and persists profiles; it does not scrape or certify the source itself. Verify licensing, benchmark methodology, model revision, and score comparability before importing.
