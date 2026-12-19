@@ -1,38 +1,38 @@
 # Aether applications
 
-## Shared interface
-The responsive dashboard in `web/` is the single UI shared by browser, PWA, Capacitor mobile and Tauri desktop shells. It supports model registry, orchestration planning/execution, benchmark profile registration, API connection settings, and a compact mobile navigation.
+One responsive GUI is shared by browser/PWA, Capacitor Android/iOS and Tauri desktop.
 
-## Browser / PWA
-Serve the FastAPI application and open its root URL. The manifest and service worker cache the application shell. The API remains a network service; offline mode does not run models.
+## Web / PWA
+Run FastAPI and open its root URL. The manifest and service worker cache the shell; model execution still requires a reachable Aether API and inference provider. On iOS Safari use Share → Add to Home Screen.
 
 ## Android
-Install Node.js 20+, Java 17+, and Android Studio. Run:
+Requires Node.js 20+, Java 17+ and Android SDK:
 ```bash
 npm install
 npx cap add android
 npx cap sync android
-npx cap open android
+cd android && ./gradlew assembleDebug
 ```
-Build a debug APK with `cd android && ./gradlew assembleDebug`. The debug APK is unsigned for Play Store distribution but installable after the device allows debug app installs. For a signed release, configure Android signing secrets in the build environment.
+The debug APK is for local testing, not Play Store release signing. GitHub Actions builds and uploads this APK as an artifact.
 
 ## iOS
-On macOS with Xcode:
+Requires macOS and Xcode:
 ```bash
 npm install
 npx cap add ios
 npx cap sync ios
 npx cap open ios
 ```
-A normal iPhone install and App Store distribution require Apple signing/provisioning. A universally installable unsigned IPA is not a valid iOS distribution artifact. Use Xcode simulator builds for unsigned testing.
+Normal iPhone installation and App Store distribution require Apple signing and provisioning. CI builds an unsigned iOS Simulator .app for simulator testing, not a device-installable IPA.
 
 ## Desktop
-Install Rust and the platform prerequisites for Tauri 2, then:
+Requires Rust and Tauri platform prerequisites:
 ```bash
 npm install
+npx @tauri-apps/cli icon web/icon.svg
 npm run desktop:build
 ```
-Tauri builds native Windows, macOS and Linux packages. The GitHub Actions workflow builds release artifacts for supported hosted runners.
+GitHub Actions builds Windows, macOS and Linux packages. Linux requires WebKitGTK development libraries.
 
 ## Security
-Do not embed provider credentials in the application. The UI only stores the Aether API base URL and optional API key locally in browser storage and sends it to the server as `x-api-key`. Use TLS and a properly authenticated backend.
+Provider credentials belong on the Aether server, never inside app binaries. The UI stores only the Aether API base URL and optional API key locally and sends it as `x-api-key`. Use TLS, authentication, rate limits and network controls.
