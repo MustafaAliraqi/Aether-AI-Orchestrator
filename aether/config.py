@@ -15,8 +15,15 @@ class Settings(BaseSettings):
     openai_models: str = ""
     http_timeout: float = 90.0
     verify_outputs: bool = False
+    api_key: str = ""
+    max_prompt_chars: int = 100000
+    retry_attempts: int = 2
+    benchmark_feed_urls: str = ""
     @property
     def configured_openai_models(self) -> list[str]:
         return [x.strip() for x in self.openai_models.split(",") if x.strip()]
+    @property
+    def configured_benchmark_feeds(self) -> list[str]:
+        return [x.strip() for x in self.benchmark_feed_urls.split(",") if x.strip()]
 
 settings = Settings()
