@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Aether AI Orchestrator",
+  "version": "1.0.0",
+  "identifier": "io.aether.orchestrator.desktop",
+  "build": { "frontendDist": "../web" },
+  "app": { "windows": [{ "title": "Aether AI Orchestrator", "width": 1280, "height": 850, "minWidth": 360, "minHeight": 600 }] },
+  "bundle": { "active": true, "targets": ["app", "dmg", "msi", "nsis", "deb", "rpm", "appimage"], "icon": [] }
+}
