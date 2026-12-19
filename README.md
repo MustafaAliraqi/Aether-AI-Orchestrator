@@ -1,33 +1,31 @@
 # Aether AI Orchestrator
 
-**Cost-aware orchestration across local, open-weight, free-tier and hosted AI models.**
+**Evidence-aware, cost-conscious routing across local, open-weight, free-tier and hosted AI models.**
 
-Aether classifies work, decomposes multi-line requests into dependent tasks, selects evidence-backed models, routes inference to Ollama or an OpenAI-compatible provider, enforces estimated budgets, retries eligible fallbacks and records structured results.
+Aether classifies requests, creates dependent subtasks, selects evidence-backed models, routes inference through Ollama or OpenAI-compatible APIs, applies budget limits, retries eligible fallbacks and records structured results.
 
-## Included
-- Evidence-gated model selection with quality-regret-aware cost optimization.
-- Task taxonomy, dependency-aware execution and local/hosted routing.
-- Ollama discovery and local inference; OpenAI-compatible hosted inference and provider pricing metadata.
-- SQLite model catalog with benchmark evidence preserved across provider refreshes.
-- Normalized benchmark JSON import and configurable HTTPS benchmark feeds.
-- Optional API-key protection, retry/fallback routing, basic output hygiene checks and budget checks.
-- FastAPI API, browser dashboard, CLI, Docker Compose, CI and tests.
+## Applications
+One responsive GUI powers browser/PWA, Android (Capacitor debug APK), iOS (Capacitor simulator build; physical-device install requires Apple signing), and Windows/macOS/Linux desktop (Tauri). See [application build guide](docs/apps.md).
+
+## Core capabilities
+- Task-specific evidence-gated model selection with quality-regret-aware cost policy.
+- Local Ollama and hosted OpenAI-compatible inference.
+- Model discovery, provider pricing metadata and SQLite catalog.
+- Normalized benchmark profile import and trusted JSON feed ingestion.
+- Budget checks, bounded retries/fallbacks and basic output hygiene checks.
+- FastAPI service, CLI, GUI, Docker Compose and automated build workflows.
 
 ## Quick start
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-# Configure provider settings and replace AETHER_API_KEY with a private random secret.
+# Set a private AETHER_API_KEY and configure provider settings.
 uvicorn aether.api:app --reload
 ```
-Dashboard: http://localhost:8000
+Open http://localhost:8000. Configure Ollama locally or set `AETHER_OPENAI_BASE_URL` and `AETHER_OPENAI_API_KEY` for hosted inference.
 
-For local inference, install Ollama, pull a model, and set `AETHER_OLLAMA_URL`.
-For hosted inference, set `AETHER_OPENAI_BASE_URL` and `AETHER_OPENAI_API_KEY`.
-The API accepts `x-api-key` when `AETHER_API_KEY` is configured.
-
-## Commands
+## CLI
 ```bash
 aether models
 aether plan "Implement and test a Python package"
@@ -36,19 +34,12 @@ aether import-profiles benchmark-profiles.json
 ```
 
 ## API
-- `GET /health`
-- `GET /v1/models`
-- `POST /v1/models`
-- `POST /v1/refresh`
-- `POST /v1/plan`
-- `POST /v1/run`
+`GET /health`, `GET /v1/models`, `POST /v1/models`, `POST /v1/refresh`, `POST /v1/plan`, `POST /v1/run`. When configured, send `x-api-key` on /v1 routes.
 
 ## Benchmark integrity
-Provider model lists and provider prices are not benchmark quality. A model is not eligible until it has task-specific quality evidence. Each evidence record must identify `source`, `benchmark`, `observed_at`, and `task`. Configure `AETHER_BENCHMARK_FEED_URLS` with trusted normalized JSON feeds; the project does not pretend that scraping Artificial Analysis, Epoch AI, LiveBench or SWE-bench pages is already implemented. Their metrics are not interchangeable, and no hallucination rate is inferred from unrelated leaderboards. Unknown measurements remain unknown.
+Provider lists and provider prices are not independent quality benchmarks. Models need task-specific quality evidence before selection. Evidence must include `source`, `benchmark`, `observed_at` and `task`. Trusted normalized feeds can be configured with `AETHER_BENCHMARK_FEED_URLS`. Native scrapers for Artificial Analysis, Epoch AI, LiveBench and SWE-bench are not included; no hallucination rates or leaderboard values are fabricated.
 
-## Operational limits
-Fallback is bounded by configured attempts and does not exceed the selected candidate's estimated cost. The verification option checks output structure and placeholders only; it does not establish factual correctness. Task execution is currently sequential. Local inference has no API-token charge in estimates, but electricity and hardware depreciation are not modeled. Add tenant isolation, reverse-proxy authentication, rate limits and monitoring before multi-user public deployment.
+## Known operational boundaries
+Execution is sequential. Basic verification checks output structure and placeholders, not factual correctness. Local estimates omit electricity and hardware depreciation. Add tenant isolation, TLS, rate limits and monitoring before public multi-user deployment.
 
-See [architecture](docs/architecture.md), [deployment](docs/production-deployment.md), [benchmark feed schema](docs/benchmark-feed-schema.json), and [security](SECURITY.md).
-
-MIT License.
+See [architecture](docs/architecture.md), [deployment](docs/production-deployment.md), [benchmark schema](docs/benchmark-feed-schema.json), [apps](docs/apps.md) and [security](SECURITY.md).
