@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException\nfrom fastapi.staticfiles import StaticFiles
 from aether.catalog import catalog
 from aether.orchestrator import Orchestrator
 from aether.providers import OllamaProvider, OpenAICompatibleProvider
@@ -46,3 +46,4 @@ async def run(payload: RunRequest):
         return {"results": [x.model_dump() for x in await engine.run(payload)]}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+\napp.mount("/", StaticFiles(directory="web", html=True), name="web")\n
