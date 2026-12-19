@@ -1,0 +1,14 @@
+{
+  "models": [
+    {
+      "id": "ollama:qwen2.5:7b",
+      "provider": "ollama",
+      "model": "qwen2.5:7b",
+      "source": "local",
+      "capabilities": ["general", "coding", "writing", "reasoning"],
+      "quality": {},
+      "tags": ["example-only", "populate-with-verified-benchmarks"]
+    }
+  ],
+  "note": "Do not copy invented quality values. Add task-specific benchmark observations with provenance before routing."
+}
