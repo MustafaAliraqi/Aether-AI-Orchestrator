@@ -25,12 +25,12 @@ class ModelProfile(BaseModel):
     source: ModelSource = ModelSource.HOSTED
     capabilities: list[TaskKind] = Field(default_factory=lambda: [TaskKind.GENERAL])
     quality: dict[str,float] = Field(default_factory=dict)
-    hallucination_risk: float | None = None
-    input_cost_per_million: float | None = None
-    output_cost_per_million: float | None = None
-    tokens_per_second: float | None = None
-    latency_s: float | None = None
-    context_window: int | None = None
+    hallucination_risk: float | None = Field(default=None, ge=0, le=1)
+    input_cost_per_million: float | None = Field(default=None, ge=0)
+    output_cost_per_million: float | None = Field(default=None, ge=0)
+    tokens_per_second: float | None = Field(default=None, gt=0)
+    latency_s: float | None = Field(default=None, ge=0)
+    context_window: int | None = Field(default=None, gt=0)
     available: bool = True
     license: str | None = None
     evidence: list[dict[str,Any]] = Field(default_factory=list)
@@ -65,3 +65,4 @@ class TaskResult(BaseModel):
     cost_usd: float
     attempts: int = 1
     error: str | None = None
+    verification: dict[str,Any] | None = None
