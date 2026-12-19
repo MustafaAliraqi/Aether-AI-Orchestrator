@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from aether.benchmarks import refresh_feeds
+from aether.benchmarks import refresh_feeds, validate_evidence
 from aether.catalog import catalog
 from aether.config import settings
 from aether.orchestrator import Orchestrator
@@ -39,8 +39,10 @@ async def models():
 
 @app.post("/v1/models")
 async def register_model(profile: ModelProfile):
-    if not profile.evidence:
-        raise HTTPException(status_code=422, detail="Evidence provenance is required")
+    try:
+        validate_evidence(profile)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     catalog.upsert(profile)
     return {"registered": profile.id}
 
