@@ -5,6 +5,9 @@ services:
     env_file: .env
     environment:
       AETHER_OLLAMA_URL: http://ollama:11434
+      AETHER_CATALOG_DB_PATH: /data/models.sqlite3
+    volumes:
+      - aether_data:/data
     depends_on: [ollama]
   ollama:
     image: ollama/ollama:latest
@@ -12,3 +15,4 @@ services:
     ports: ["11434:11434"]
 volumes:
   ollama_data:
+  aether_data:
