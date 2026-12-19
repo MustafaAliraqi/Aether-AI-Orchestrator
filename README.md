@@ -2,14 +2,14 @@
 
 **Adaptive, cost-aware routing for open-weight, hosted, and local AI models.**
 
-Aether decomposes a request into typed tasks, scores candidate models against task-specific quality, reliability, latency, cost, availability, and privacy constraints, then executes the dependency graph with fallbacks and verification hooks.
+Aether decomposes a request into typed tasks, scores candidate models against task-specific quality, reliability, latency, cost, and availability, then executes the dependency graph.
 
 ## What is implemented
 - Multi-objective model selection with a configurable quality-regret threshold: do not pay materially more for a marginal score gain.
 - Task taxonomy and dependency-aware planning.
 - Provider abstraction with OpenAI-compatible endpoints and Ollama local discovery/generation.
-- Catalog seeded from configuration and refreshable from provider metadata; benchmark evidence is kept separate from provider claims.
-- Budget-aware execution, retries, fallback routing, run telemetry, and optional independent verification.
+- SQLite-backed catalog; provider discovery and independently registered benchmark evidence remain separate.
+- Budget-aware execution, local/hosted routing controls, and run telemetry.
 - FastAPI service with a browser dashboard, CLI, Docker Compose, SQLite-persisted model evidence, tests, and deployment documentation.
 
 ## Quick start
