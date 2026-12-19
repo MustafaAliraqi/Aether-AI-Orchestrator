@@ -27,3 +27,26 @@ Example request body: {"prompt":"Write a Python function and tests","budget_usd"
 ## Important
 Model discovery only establishes that a provider exposes a model. It does not establish benchmark quality. Until quality evidence is loaded, the router correctly refuses to pretend it knows which model is best.
 Run tests with pytest.
+
+## Register benchmark evidence
+
+The provider discovery endpoint does not claim a discovered model is capable. After obtaining comparable task-specific measurements from a trustworthy source or your own evaluation set, register a profile:
+
+POST /v1/models
+
+Example profile shape (replace the placeholders with measured values and attach provenance):
+{
+  "id": "ollama:qwen2.5:7b",
+  "provider": "ollama",
+  "model": "qwen2.5:7b",
+  "source": "local",
+  "capabilities": ["coding"],
+  "quality": {"coding": 0.0},
+  "hallucination_risk": null,
+  "input_cost_per_million": null,
+  "output_cost_per_million": null,
+  "tokens_per_second": null,
+  "evidence": [{"source": "YOUR_BENCHMARK_URL", "benchmark": "YOUR_TASK_SET", "samples": 0, "date": "YYYY-MM-DD"}]
+}
+
+The zero above is a placeholder, not a recommendation; do not register it as measured quality. Local profiles use zero API cost, not zero total cost. The SQLite catalog persists profiles across restarts and provider refreshes do not erase benchmark evidence.
