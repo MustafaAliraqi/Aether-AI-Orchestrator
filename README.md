@@ -32,7 +32,7 @@ For hosted inference, configure an OpenAI-compatible endpoint and API key. Aethe
 - `POST /v1/plan`
 - `POST /v1/run`
 
-See [docs/quickstart.md](docs/quickstart.md), [docs/architecture.md](docs/architecture.md), and [docs/data-sources.md](docs/data-sources.md).
+See [docs/quickstart.md](docs/quickstart.md), [docs/architecture.md](docs/architecture.md), [docs/data-sources.md](docs/data-sources.md), [docs/roadmap.md](docs/roadmap.md), and [SECURITY.md](SECURITY.md).
 
 ## Important benchmark policy
 Leaderboard scores are not interchangeable and do not directly measure hallucination. Aether records source, date, task category, sample size (when available), and evidence confidence. Unknown hallucination risk is marked unknown, not fabricated. Live prices and model availability must be refreshed from provider APIs; stale snapshots are never presented as live.
