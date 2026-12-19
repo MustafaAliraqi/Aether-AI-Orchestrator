@@ -1,20 +1,33 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from aether.benchmarks import refresh_feeds
 from aether.catalog import catalog
+from aether.config import settings
 from aether.orchestrator import Orchestrator
 from aether.providers import OllamaProvider, OpenAICompatibleProvider
 from aether.registry import ProviderRegistry
 from aether.schemas import ModelProfile, RunRequest
 
-app = FastAPI(title="Aether AI Orchestrator", version="0.1.0")
+app = FastAPI(title="Aether AI Orchestrator", version="1.0.0")
 local, hosted = OllamaProvider(), OpenAICompatibleProvider()
 providers = {"ollama": local, "openai-compatible": hosted}
 registry = ProviderRegistry([local, hosted], catalog)
 engine = Orchestrator(catalog, providers)
 
+@app.middleware("http")
+async def protect_api(request: Request, call_next):
+    if settings.api_key and request.url.path.startswith("/v1/"):
+        supplied = request.headers.get("x-api-key", "")
+        if supplied != settings.api_key:
+            return JSONResponse(status_code=401, content={"detail": "Invalid or missing API key"})
+    return await call_next(request)
+
 @app.on_event("startup")
 async def startup():
     await registry.refresh()
+    if settings.configured_benchmark_feeds:
+        await refresh_feeds(settings.configured_benchmark_feeds, catalog)
 
 @app.get("/health")
 async def health():
@@ -26,14 +39,16 @@ async def models():
 
 @app.post("/v1/models")
 async def register_model(profile: ModelProfile):
-    """Register a model with externally verified benchmark and pricing evidence."""
+    if not profile.evidence:
+        raise HTTPException(status_code=422, detail="Evidence provenance is required")
     catalog.upsert(profile)
     return {"registered": profile.id}
 
 @app.post("/v1/refresh")
 async def refresh():
     found = await registry.refresh()
-    return {"discovered": len(found)}
+    feeds = await refresh_feeds(settings.configured_benchmark_feeds, catalog) if settings.configured_benchmark_feeds else {"feeds": []}
+    return {"discovered": len(found), "benchmark_feeds": feeds}
 
 @app.post("/v1/plan")
 async def plan(payload: RunRequest):
