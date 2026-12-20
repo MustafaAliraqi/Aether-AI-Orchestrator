@@ -1,6 +1,7 @@
 from aether.catalog import ModelCatalog
 from aether.schemas import ModelProfile, ModelSource, TaskKind
 
+
 def test_catalog_persists_and_preserves_evidence(tmp_path):
     path = str(tmp_path / "models.sqlite3")
     catalog = ModelCatalog(path)
