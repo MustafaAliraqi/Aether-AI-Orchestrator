@@ -61,7 +61,7 @@ def create_app(catalog: ModelCatalog | None = None, providers: dict | None = Non
         while True:
             try:
                 await refresh_sources(catalog, sources)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 log.exception("benchmark source refresh failed")
             await asyncio.sleep(3600)
 

@@ -4,11 +4,11 @@ import tempfile
 # Keep the process-wide catalog (created when aether.api is imported) out of the repo.
 os.environ.setdefault("AETHER_CATALOG_DB_PATH", os.path.join(tempfile.mkdtemp(), "models.sqlite3"))
 
-import pytest  # noqa: E402
+import pytest
 
-from aether.config import settings  # noqa: E402
-from aether.providers.base import Generation, Provider  # noqa: E402
-from aether.schemas import ModelProfile, ModelSource, TaskKind  # noqa: E402
+from aether.config import settings
+from aether.providers.base import Generation, Provider
+from aether.schemas import ModelProfile, ModelSource, TaskKind
 
 
 @pytest.fixture(autouse=True)

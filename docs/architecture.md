@@ -1,17 +1,26 @@
 # Architecture
 
-## Execution pipeline
-1. Intake and task decomposition.
-2. Evidence-aware model catalog.
-3. Constraint filtering: task quality floor, latency, privacy, availability, budget.
-4. Multi-objective scoring and cost-aware near-tie selection.
-5. Dispatch to local Ollama or an OpenAI-compatible hosted endpoint.
-6. Capture results, latency, estimated cost, and failures.
+## Pipeline
+1. **Evidence** (`aether/sources`, `intelligence.py`): Artificial Analysis and Epoch AI records are fetched, cached, joined to
+   the models you can actually run (Ollama, OpenRouter/OpenAI-compatible) and turned into per-task quality
+   (`taxonomy.py`). Provider prices and availability stay separate from benchmark evidence.
+2. **Planner agent** (`planner.py`): an evidence-selected model returns a JSON task DAG (kind, difficulty, dependencies,
+   hallucination caps). Output is validated (unique ids, known dependencies, acyclic, ≤ 8 tasks). Any failure falls back to a
+   deterministic line-based planner and the plan says so.
+3. **Selection** (`scoring.py`), per task:
+   - hard filters: availability, access policy (open-weight/free vs any), task evidence, known price, quality floor, latency cap, hallucination cap;
+   - direct evidence beats proxy evidence; proxy use is flagged;
+   - **performance band**: models within `tolerance` of the best quality are equivalent. Tolerance is
+     `AETHER_QUALITY_REGRET_TOLERANCE` × 1 (hard), × 2 (medium), × 4 (easy);
+   - inside the band the cheaper model wins; reliability (1 − hallucination risk), speed and quality trade off with weights
+     (default cost 0.45, reliability 0.25, quality 0.20, speed 0.10). Unknown hallucination/speed get a neutral prior and are flagged.
+4. **Execution** (`orchestrator.py`, `agents.py`): the DAG runs with bounded parallelism (`AETHER_MAX_PARALLEL_TASKS`).
+   Each task gets a role prompt and the (truncated) outputs of its dependencies. On failure or empty output the next-ranked
+   candidate is tried. Dependents of failed tasks are *skipped*, never run on missing context. Cost is computed from reported
+   token usage when the provider returns it, otherwise estimated (and marked).
+5. **API / apps**: FastAPI (`/v1/plan`, `/v1/jobs`, `/v1/sources`, …), one responsive GUI shared by web/PWA, Capacitor and Tauri.
 
-## Selection policy
-The current scoring baseline weights task quality 55%, reliability 20%, speed 15%, and cost efficiency 10%. A candidate within the configured quality-regret tolerance of the highest-quality candidate may win on lower cost. Every candidate must pass the task minimum-quality threshold first.
-
-Missing task-quality evidence excludes a model. Missing hallucination measurements are marked unknown and receive a conservative prior; they are never reported as measured. Local inference has zero API-token cost here, but electricity, hardware depreciation, and opportunity cost are not yet priced.
-
-## Data integrity
-Keep provider availability, provider-reported prices, independent benchmark scores, and runtime telemetry as separate evidence types. Each benchmark record should include source URL, date, benchmark, task category, model revision, sample size, and methodology. Scores from incomparable leaderboards must not be collapsed into one universal rank.
+## Honest boundaries
+- Task evidence for coding/math/research needs an Artificial Analysis **Pro** key; otherwise it is a proxy.
+- Verification checks output structure only; it does not establish factual correctness.
+- The desktop/mobile apps are clients of an Aether server (they do not bundle Python). Run it with Docker or `aether serve`.

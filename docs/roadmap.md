@@ -1,21 +1,17 @@
-# Roadmap and implementation boundaries
+# Roadmap
 
-## Available in this release
-- Task type classification and simple dependency decomposition.
-- Multi-objective cost-aware model scoring with explicit quality evidence.
-- Ollama discovery and generation.
-- OpenAI-compatible discovery, price metadata parsing, and generation.
-- SQLite persistence for profiles and benchmark evidence.
-- FastAPI endpoints, browser dashboard, CLI, Docker Compose, and initial tests.
+## Done
+- Artificial Analysis (Free/Pro) and Epoch AI ingestion with caching, attribution and provenance.
+- Task taxonomy → per-task quality with direct/proxy evidence; conservative name matching.
+- Planner agent producing a validated dependency DAG, deterministic fallback.
+- Selection policy: performance band, difficulty-aware tolerance, cost/hallucination/speed trade-off, open/free access filter.
+- Parallel DAG execution, fallbacks, skip-on-failure, token-based cost, job API with live progress.
+- GUI: plan stages, per-task reasons and alternatives, evidence page, Arabic/English, first-run server setup; CORS for the apps.
 
-## Next engineering milestones
-1. Native benchmark adapters for Artificial Analysis, Hugging Face, LiveBench, SWE-bench, and other sources where stable documented access and redistribution terms permit.
-2. A benchmark normalization layer with provenance, dates, sample counts, confidence intervals, model revisions, and task mappings.
-3. A factuality/hallucination evaluation harness with calibrated task-specific datasets; leaderboard preference scores must not be used as hallucination measurements.
-4. Stronger decomposition using a planner model, DAG scheduling, parallel independent tasks, and bounded context passing.
-5. Retry and fallback policies with provider health scoring, circuit breakers, and idempotency.
-6. Independent verification tools, including tests, code execution sandboxes, citations, and deterministic validators.
-7. Local hardware-aware cost estimation, GPU memory fit checks, and throughput profiling.
-8. Authentication, tenant isolation, encrypted secrets, rate limiting, audit logs, and production deployment hardening.
-
-The current planner is deterministic and intentionally modest. The current catalog does not automatically scrape every benchmark source. Those capabilities must not be represented as complete until their adapters and tests exist.
+## Next
+1. Parse Epoch's per-benchmark files (SWE-bench Verified, FrontierMath, GPQA) for direct coding/math evidence without a Pro key.
+2. Hallucination evidence without Pro: Vectara HHEM leaderboard import.
+3. Calibration harness: a small local eval set per task kind to re-rank models on *your* workload.
+4. Hardware-aware local cost and speed (GPU memory fit, measured tok/s).
+5. Bundled backend in the desktop app (Tauri sidecar) so it works without a separate server.
+6. Authentication hardening, rate limits, tenant isolation for shared deployments.
