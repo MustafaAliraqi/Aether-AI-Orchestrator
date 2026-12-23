@@ -1,9 +1,10 @@
 # Architecture
 
 ## Pipeline
-1. **Evidence** (`aether/sources`, `intelligence.py`): Artificial Analysis and Epoch AI records are fetched, cached, joined to
-   the models you can actually run (Ollama, OpenRouter/OpenAI-compatible) and turned into per-task quality
-   (`taxonomy.py`). Provider prices and availability stay separate from benchmark evidence.
+1. **Evidence** (`aether/sources`, `intelligence.py`): Local LLM Leaderboard (keyless public JSON: DeepSWE,
+   Terminal-Bench 2.1/4.1, PLE) and Epoch AI records are fetched, cached, joined to the models you can actually run
+   (Ollama, OpenRouter/OpenAI-compatible) and turned into per-task quality (`taxonomy.py`). Provider prices and
+   availability stay separate from benchmark evidence. Legacy Artificial Analysis data is purged automatically.
 2. **Planner agent** (`planner.py`): an evidence-selected model returns a JSON task DAG (kind, difficulty, dependencies,
    hallucination caps). Output is validated (unique ids, known dependencies, acyclic, ≤ 8 tasks). Any failure falls back to a
    deterministic line-based planner and the plan says so.
@@ -21,6 +22,7 @@
 5. **API / apps**: FastAPI (`/v1/plan`, `/v1/jobs`, `/v1/sources`, …), one responsive GUI shared by web/PWA, Capacitor and Tauri.
 
 ## Honest boundaries
-- Task evidence for coding/math/research needs an Artificial Analysis **Pro** key; otherwise it is a proxy.
+- Coding has direct benchmark evidence without any paid key; math/research/writing/extraction mostly use proxy evidence
+  (flagged `~` in plans) unless a specific metric exists. Hallucination rates are unknown unless supplied by a feed.
 - Verification checks output structure only; it does not establish factual correctness.
 - The desktop/mobile apps are clients of an Aether server (they do not bundle Python). Run it with Docker or `aether serve`.
