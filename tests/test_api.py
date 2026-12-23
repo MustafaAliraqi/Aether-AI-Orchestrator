@@ -55,7 +55,7 @@ def test_plan_run_job_and_sources_endpoints(tmp_path):
         assert job["status"] == "done" and job["results"][0]["output"] == "answer"
         assert client.get("/v1/jobs/nope").status_code == 404
         sources = client.get("/v1/sources").json()
-        assert {s["source"] for s in sources["sources"]} == {"artificial_analysis", "epoch"}
+        assert {s["source"] for s in sources["sources"]} == {"local_llm_leaderboard", "epoch"}
         assert sources["total_models"] == 1
         assert client.get("/v1/policy").json()["policy"]["tolerance"] == settings.quality_regret_tolerance
         sync = client.post("/v1/run", json=body).json()
