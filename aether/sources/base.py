@@ -7,6 +7,7 @@ class SourceRecord(BaseModel):
     source: str
     name: str
     aliases: list[str] = Field(default_factory=list)
+    exact_aliases: list[str] = Field(default_factory=list)  # full-string match only (no token matching)
     creator: str | None = None
     observed_at: str = ""
     raw: dict[str, float] = Field(default_factory=dict)  # metric key -> value as published

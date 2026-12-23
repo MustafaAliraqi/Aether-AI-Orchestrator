@@ -32,3 +32,11 @@ def test_reasoning_variants_are_ambiguous_for_a_plain_name():
 
 def test_split_name_ignores_quantisation_and_noise():
     assert split_name("hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M")[0] == split_name("Qwen3 8B")[0]
+
+
+def test_exact_aliases_match_by_full_string_only():
+    r = SourceRecord(source="s", name="QUASAR Q4_K_M (llama.cpp, default)",
+                     exact_aliases=["QUASAR-QAT/Qwen4-35B-A3B-GGUF"])
+    index = RecordIndex([r])
+    assert index.match(["quasar-qat/qwen4-35b-a3b-gguf"])[1] == "alias"
+    assert index.match(["Qwen4-35B-A3B"])[0] == []  # repo basename does not leak into core tokens

@@ -4,67 +4,130 @@ import zipfile
 import httpx
 import pytest
 
-from aether.sources import ArtificialAnalysisSource, EpochSource
-from aether.sources.artificial_analysis import parse_models
+from aether.sources import EpochSource, LocalLLMLeaderboardSource
 from aether.sources.epoch import parse_zip
+from aether.sources.local_llm_leaderboard import BOARD_FILES, parse_leaderboard
 
 
-def aa_item(name, index, **extra):
-    return {"id": name, "name": name, "slug": name.lower(), "model_creator": {"name": "Lab"},
-            "evaluations": {"artificial_analysis_intelligence_index": index,
-                            "artificial_analysis_coding_index": None, **extra.pop("evals", {})},
-            "pricing": {"price_1m_input_tokens": 1.0, "price_1m_output_tokens": 2.0},
-            "performance_v3": {"mean_output_tokens_per_second": 80.0}, **extra}
+def sample_boards():
+    boards = {
+        "index": [
+            {"model": "Qwen4 Q4_K_M (llama.cpp, default)",
+             "deepswe_model": "Qwen4 Q4_K_M (llama.cpp, default, Pi)", "index": 45.0},
+        ],
+        "results": [
+            {"model": "Qwen4 Q4_K_M (llama.cpp, default, Pi)", "base_model": "Qwen4-35B-A3B",
+             "quant": "Q4_K_M", "engine": "llama.cpp", "pass_rate": 40.0, "cost_per_task": 1.25},
+            {"model": "DeepSeek FP8 (API, default, Pi)", "base_model": "DeepSeek-V4",
+             "quant": "FP8", "engine": "API", "pass_rate": 80.0},
+        ],
+        "tb21": [
+            {"model": "Qwen4 Q4_K_M (llama.cpp, default)", "org": "unsloth", "family": "Qwen4-35B-A3B",
+             "base_model": "Qwen4-35B-A3B", "quant": "Q4_K_M", "engine": "llama.cpp",
+             "repo": "unsloth/Qwen4-35B-A3B-GGUF", "tb21_score": 50.0, "tb21_status": "done"},
+            {"model": "Qwen4 ThinkingCap FP8 (vLLM, default)", "org": "bottlecapai",
+             "family": "ThinkingCap", "base_model": "Qwen4-35B-A3B", "quant": "FP8",
+             "engine": "vLLM", "repo": "bottlecapai/ThinkingCap-Qwen4-35B-A3B-FP8",
+             "tb21_score": 65.0, "tb21_status": "done"},
+            {"model": "DeepSeek FP8 (API, default)", "org": "deepseek-ai", "base_model": "DeepSeek-V4",
+             "quant": "FP8", "engine": "API", "repo": "deepseek-ai/DeepSeek-V4",
+             "tb21_score": 90.0, "tb21_status": "done"},
+            {"model": "Still Running (llama.cpp, default)", "base_model": "Unknown",
+             "quant": "Q4_K_M", "engine": "llama.cpp", "tb21_score": None, "tb21_status": "running"},
+        ],
+        "tb41": [
+            {"model": "Qwen4 Q4_K_M (llama.cpp, default)", "base_model": "Qwen4-35B-A3B",
+             "quant": "Q4_K_M", "engine": "llama.cpp", "tb41_score": 30.0, "tb41_status": "done"},
+        ],
+        "ple": [
+            {"model": "Qwen4 Q4_K_M (llama.cpp, default)", "ple_score": None, "ple_scored": 5},
+        ],
+    }
+    meta = {"index": [{"label": "updated", "value": "2026-12-23 00:58 UTC"}]}
+    return boards, meta
 
 
-def test_parse_free_shape_keeps_unknowns_unknown():
-    records = parse_models([aa_item("A", 20), aa_item("B", 60)], "2026-12-19")
-    a, b = records
-    assert a.metrics["aa:intelligence_index"] == 0 and b.metrics["aa:intelligence_index"] == 1
-    assert "aa:coding_index" not in a.raw  # null stays absent, never zero
-    assert a.hallucination_risk is None and a.open_weights is None
-    assert a.tokens_per_second == 80.0 and a.input_cost_per_million == 1.0
+def test_llb_parse_links_boards_and_keeps_nulls_unknown():
+    boards, meta = sample_boards()
+    recs = parse_leaderboard(boards, meta)
+    by_name = {r.name: r for r in recs}
+    assert "Still Running (llama.cpp, default)" not in by_name  # all-null row skipped
+
+    qwen = by_name["Qwen4 Q4_K_M (llama.cpp, default)"]
+    assert qwen.raw == {"llb:deepswe": 40.0, "llb:tb21": 50.0, "llb:tb41": 30.0}  # PLE null absent
+    assert "llb:ple" not in qwen.metrics
+    assert qwen.observed_at == "2026-12-23"
+    assert qwen.open_weights is True
+    assert "Qwen4-35B-A3B" in qwen.aliases
+    assert "unsloth/Qwen4-35B-A3B-GGUF" in qwen.exact_aliases
+    # Benchmark task cost must never be turned into a token price or throughput.
+    assert qwen.input_cost_per_million is None and qwen.output_cost_per_million is None
+    assert qwen.tokens_per_second is None
+
+    ds = by_name["DeepSeek FP8 (API, default)"]
+    assert ds.raw == {"llb:deepswe": 80.0, "llb:tb21": 90.0}
+    assert ds.open_weights is None  # API row: open-weight flag left to Epoch/provider
+
+    # Min-max normalised 0..1 metrics, with raw published 0-100 values preserved.
+    assert ds.metrics["llb:tb21"] == 1.0 and qwen.metrics["llb:tb21"] == 0.0
+    assert by_name["Qwen4 ThinkingCap FP8 (vLLM, default)"].metrics["llb:tb21"] == pytest.approx(0.375)
 
 
-def test_parse_pro_shape_reads_hallucination_open_weights_and_aliases():
-    item = aa_item("GLM", 32, evals={"aa_omniscience_non_hallucination_rate": 0.611, "gpqa_diamond": 0.9},
-                   licensing={"is_open_weights": True}, openrouter_api_id="z-ai/glm-5.3",
-                   huggingface_url="https://huggingface.co/zai-org/GLM-5.3")
-    (rec,) = parse_models([item], "2026-12-19")
-    assert rec.hallucination_risk == pytest.approx(0.389)
-    assert rec.open_weights is True
-    assert {"z-ai/glm-5.3", "zai-org/GLM-5.3"} <= set(rec.aliases)
-    assert "aa:gpqa_diamond" in rec.raw
+def test_llb_finetunes_do_not_pollute_base_matching_and_repos_match_exactly():
+    from aether.matching import RecordIndex
+
+    boards, meta = sample_boards()
+    recs = parse_leaderboard(boards, meta)
+    # Add a QAT fine-tune whose repo basename looks like the base GGUF.
+    boards["tb21"].append({
+        "model": "Qwen4 QUASAR Q4_K_M (llama.cpp, default)", "base_model": "Qwen4-35B-A3B",
+        "quant": "Q4_K_M", "engine": "llama.cpp", "repo": "QUASAR-QAT/Qwen4-35B-A3B-GGUF",
+        "tb21_score": 10.0})
+    recs = parse_leaderboard(boards, meta)
+    index = RecordIndex(recs)
+
+    hits, _ = index.match(["qwen4:35b-a3b"])
+    assert hits and all("QUASAR" not in h.name and "ThinkingCap" not in h.name for h in hits)
+
+    exact, how = index.match(["QUASAR-QAT/Qwen4-35B-A3B-GGUF"])
+    assert how == "alias" and [h.name for h in exact] == ["Qwen4 QUASAR Q4_K_M (llama.cpp, default)"]
+
+    tc, how = index.match(["bottlecapai/ThinkingCap-Qwen4-35B-A3B-FP8"])
+    assert how == "alias" and len(tc) == 1 and "ThinkingCap" in tc[0].name
 
 
-async def test_aa_falls_back_to_free_endpoint_and_paginates():
+async def test_llb_fetch_downloads_public_json_without_api_key():
+    boards, meta = sample_boards()
+    by_file = {filename: boards[name] for name, filename in BOARD_FILES.items()}
     seen = []
 
     def handler(request: httpx.Request):
-        seen.append((request.url.path, request.url.params.get("page")))
-        assert request.headers["x-api-key"] == "k"
-        if request.url.path.endswith("/free"):
-            page = int(request.url.params["page"])
-            return httpx.Response(200, json={"tier": "free", "data": [aa_item(f"M{page}", 10 * page)],
-                                             "pagination": {"has_more": page < 2}})
-        return httpx.Response(403, json={"error": "pro only"})
+        seen.append(request.url.path)
+        assert "x-api-key" not in request.headers and "authorization" not in request.headers
+        name = request.url.path.rsplit("/", 1)[-1]
+        if name not in by_file:
+            return httpx.Response(404)
+        return httpx.Response(200, json={"rows": by_file[name], "meta": meta["index"]})
 
-    source = ArtificialAnalysisSource("k", transport=httpx.MockTransport(handler))
+    source = LocalLLMLeaderboardSource(
+        "https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard",
+        transport=httpx.MockTransport(handler))
     result = await source.fetch()
-    assert result.tier == "free" and len(result.records) == 2 and "proxy" in result.note
-    assert seen[0][0] == "/api/v2/language/models"
+    assert source.base_url.endswith("/resolve/main")
+    assert result.tier == "public" and len(result.records) >= 3 and "No key" in result.note
+    assert len(seen) == len(BOARD_FILES)
 
 
-async def test_aa_reports_rate_limit_and_bad_key():
-    source = ArtificialAnalysisSource("k", transport=httpx.MockTransport(
-        lambda r: httpx.Response(429, headers={"Retry-After": "60"})))
-    with pytest.raises(RuntimeError, match="rate limit"):
+async def test_llb_fetch_rejects_bad_payloads_and_http_errors():
+    source = LocalLLMLeaderboardSource("https://example.test",
+                                       transport=httpx.MockTransport(lambda r: httpx.Response(500)))
+    with pytest.raises(httpx.HTTPStatusError):
         await source.fetch()
-    source = ArtificialAnalysisSource("k", transport=httpx.MockTransport(lambda r: httpx.Response(401)))
-    with pytest.raises(PermissionError):
+
+    source = LocalLLMLeaderboardSource("https://example.test", transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"unexpected": []})))
+    with pytest.raises(ValueError, match="rows array"):
         await source.fetch()
-    with pytest.raises(PermissionError):
-        await ArtificialAnalysisSource("").fetch()
 
 
 def eci_zip(rows, name="epoch_capabilities_index.csv"):

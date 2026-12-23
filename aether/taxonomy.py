@@ -7,16 +7,18 @@ table when a benchmark site versions its evaluations.
 """
 from aether.schemas import TaskKind
 
-GENERAL_METRICS = ["aa:intelligence_index", "epoch:eci"]
+# Local LLM Leaderboard (llb:) gives direct agentic coding scores for free (no Pro key):
+# DeepSWE and Terminal-Bench 2.1 / 4.1 run real tasks graded in sandboxes by Harbor.
+GENERAL_METRICS = ["llb:deepswe", "llb:tb21", "epoch:eci"]
 DIRECT: dict[TaskKind, list[str]] = {
     TaskKind.GENERAL: GENERAL_METRICS,
-    TaskKind.REASONING: ["aa:hle", "aa:gpqa_diamond", "aa:critpt_v2"],
-    TaskKind.CODING: ["aa:terminalbench_v4_1", "aa:frontiercode_v2_0", "aa:scicode"],
-    TaskKind.MATH: ["aa:critpt_v2", "aa:gpqa_diamond"],
-    TaskKind.RESEARCH: ["aa:aa_omniscience_index", "aa:aa_lcr"],
+    TaskKind.REASONING: ["llb:ple"],
+    TaskKind.CODING: ["llb:deepswe", "llb:tb21", "llb:tb41"],
+    TaskKind.MATH: [],
+    TaskKind.RESEARCH: [],
     TaskKind.WRITING: [],
-    TaskKind.EXTRACTION: ["aa:ifbench", "aa:aa_lcr"],
-    TaskKind.CLASSIFICATION: ["aa:ifbench"],
+    TaskKind.EXTRACTION: [],
+    TaskKind.CLASSIFICATION: [],
 }
 
 

@@ -1,4 +1,3 @@
-from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PLACEHOLDER_KEY = "replace-with-a-long-random-secret"
@@ -37,11 +36,11 @@ class Settings(BaseSettings):
     cors_origins: str = APP_ORIGINS
     max_prompt_chars: int = 100000
     retry_attempts: int = 2
-    # Benchmark intelligence
+    # Benchmark intelligence (all keyless by default)
     benchmark_feed_urls: str = ""
-    aa_api_key: str = Field(default="", validation_alias=AliasChoices(
-        "AETHER_AA_API_KEY", "ARTIFICIAL_ANALYSIS_API_KEY"))
-    aa_endpoint: str = "auto"  # auto | pro | free
+    leaderboard_enabled: bool = True
+    leaderboard_base_url: str = (
+        "https://huggingface.co/spaces/OpenEvals/local-llm-leaderboard/resolve/main")
     epoch_enabled: bool = True
     epoch_url: str = "https://epoch.ai/data/benchmark_data.zip"
     source_ttl_hours: float = 24.0

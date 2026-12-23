@@ -64,6 +64,28 @@ class ModelCatalog:
                        (profile.id, profile.model_dump_json()))
         return profile
 
+    def remove_source(self, source_name: str, metric_prefix: str) -> int:
+        """Purge a retired source's evidence, metrics and cached metadata, recomputing quality."""
+        from aether.taxonomy import derive_task_quality
+
+        removed = 0
+        with sqlite3.connect(self.db_path) as db:
+            for key in (f"status:{source_name}", f"cache:{source_name}"):
+                db.execute("DELETE FROM meta WHERE key=?", (key,))
+            for model_id, profile in list(self._models.items()):
+                metrics = {k: v for k, v in profile.metrics.items() if not k.startswith(metric_prefix)}
+                evidence = [e for e in profile.evidence if e.get("source") != source_name]
+                if metrics == profile.metrics and evidence == profile.evidence:
+                    continue
+                quality, basis, _ = derive_task_quality(metrics, settings.allow_proxy_evidence)
+                updated = profile.model_copy(update={
+                    "metrics": metrics, "evidence": evidence, "quality": quality, "quality_basis": basis})
+                self._models[model_id] = updated
+                db.execute("UPDATE models SET profile=? WHERE id=?",
+                           (updated.model_dump_json(), model_id))
+                removed += 1
+        return removed
+
     def all(self) -> list[ModelProfile]:
         return list(self._models.values())
 

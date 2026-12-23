@@ -39,7 +39,7 @@ def models():
 
 @app.command("refresh-sources")
 def refresh_sources_command(force: bool = False):
-    """Fetch benchmark/pricing data (Artificial Analysis, Epoch AI) and join it to your models."""
+    """Fetch benchmark data (Local LLM Leaderboard, Epoch AI; no key needed) and join it to your models."""
     catalog, sources, registry, _ = build()
     asyncio.run(registry.refresh())
     for s in asyncio.run(refresh_sources(catalog, sources, force=force)):
