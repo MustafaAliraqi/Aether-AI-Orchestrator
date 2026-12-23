@@ -30,10 +30,13 @@ class RecordIndex:
         self.by_alias: dict[str, list] = {}
         self.by_core: dict[frozenset[str], list] = {}
         for rec in records:
-            for alias in {rec.name, *rec.aliases}:
+            exact_only = set(getattr(rec, "exact_aliases", []))
+            for alias in {rec.name, *rec.aliases, *exact_only}:
                 key = alias.lower().strip()
                 if key:
                     self.by_alias.setdefault(key, []).append(rec)
+                if alias in exact_only:
+                    continue
                 core, _ = split_name(alias)
                 if core:
                     self.by_core.setdefault(core, []).append(rec)
@@ -49,7 +52,7 @@ class RecordIndex:
             hits = self.by_core.get(core, []) if core else []
             if variant:
                 hits = [r for r in hits if variant <= split_name(r.name)[1]
-                        or any(variant <= split_name(a)[1] for a in r.aliases)]
+                        or any(variant <= split_name(a)[1] for a in (*r.aliases, *r.exact_aliases))]
             if hits:
                 return _dedupe(hits), "name"
         return [], ""

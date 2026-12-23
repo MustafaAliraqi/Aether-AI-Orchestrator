@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from aether.catalog import ModelCatalog
 from aether.config import settings
 from aether.matching import RecordIndex
-from aether.sources import ArtificialAnalysisSource, BenchmarkSource, EpochSource, SourceRecord
+from aether.sources import BenchmarkSource, EpochSource, LocalLLMLeaderboardSource, SourceRecord
 from aether.taxonomy import derive_task_quality
 
 log = logging.getLogger("aether.intelligence")
@@ -13,11 +13,21 @@ log = logging.getLogger("aether.intelligence")
 
 def build_sources() -> list[BenchmarkSource]:
     sources: list[BenchmarkSource] = []
-    if settings.aa_api_key:
-        sources.append(ArtificialAnalysisSource(settings.aa_api_key, settings.aa_endpoint))
+    if settings.leaderboard_enabled:
+        sources.append(LocalLLMLeaderboardSource(settings.leaderboard_base_url))
     if settings.epoch_enabled:
         sources.append(EpochSource(settings.epoch_url))
     return sources
+
+
+def purge_retired_sources(catalog: ModelCatalog) -> None:
+    """One-time migration: drop legacy Artificial Analysis data from existing SQLite catalogs."""
+    if catalog.get_meta("migration:retired_sources_v1"):
+        return
+    removed = catalog.remove_source("artificial_analysis", "aa:")
+    catalog.set_meta("migration:retired_sources_v1", True)
+    if removed:
+        log.info("removed legacy Artificial Analysis evidence from %d profiles", removed)
 
 
 def apply_records(catalog: ModelCatalog, source: str, url: str, records: list[SourceRecord]) -> dict:
@@ -92,6 +102,7 @@ def _age_hours(status: dict) -> float | None:
 
 async def refresh_sources(catalog: ModelCatalog, sources: list[BenchmarkSource], force: bool = False):
     """Refresh stale sources (or all with force). Failures keep previously cached data in use."""
+    purge_retired_sources(catalog)
     for source in sources:
         status = catalog.get_meta(f"status:{source.name}", {})
         age = _age_hours(status)
@@ -110,6 +121,7 @@ async def refresh_sources(catalog: ModelCatalog, sources: list[BenchmarkSource],
 
 def reapply_cached(catalog: ModelCatalog, sources: list[BenchmarkSource]) -> None:
     """Join cached source data to models discovered since the last fetch (no network)."""
+    purge_retired_sources(catalog)
     for source in sources:
         cached = catalog.get_meta(f"cache:{source.name}")
         if cached:
@@ -119,7 +131,7 @@ def reapply_cached(catalog: ModelCatalog, sources: list[BenchmarkSource]) -> Non
 def source_statuses(catalog: ModelCatalog, sources: list[BenchmarkSource]) -> list[dict]:
     configured = {s.name: s for s in sources}
     out = []
-    for cls in (ArtificialAnalysisSource, EpochSource):
+    for cls in (LocalLLMLeaderboardSource, EpochSource):
         status = catalog.get_meta(f"status:{cls.name}", {})
         source = configured.get(cls.name)
         status = {"source": cls.name, "label": cls.label, "url": cls.url,
